@@ -72,6 +72,16 @@ const OrderButton = ({ setIsProcessing, contact }) => {
       .required()
       .isTrue(t('cart_summary.terms_and_conditions.required_validation')),
     ...(providerSchema !== null ? providerSchema.fields : {}),
+    // the provider schemas (grandus-lib) carry a Slovak message
+    ...(providerSchema?.fields?.specificDeliveryType
+      ? {
+          specificDeliveryType: yup
+            .string()
+            .nullable()
+            .trim()
+            .required(t('cart_form.delivery.choose_pickup_point')),
+        }
+      : {}),
   };
 
   if (requirePrivacyPolicyAgreement) {

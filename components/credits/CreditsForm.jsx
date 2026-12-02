@@ -70,7 +70,7 @@ const CreditsForm = ({}) => {
 
         if (toNumber(value) < 0) {
             setValidateStatus('danger');
-            setMessage('Hodnota kupónu musí byť väčšia alebo rovná 0');
+            setMessage(t('credits_form.negative_value'));
         }
 
         const response = await applyCredits(value);
@@ -92,7 +92,7 @@ const CreditsForm = ({}) => {
             ) : (
                 <div className={styles?.description}>
                     {t(
-                        'Sekcia slúži na aplikovanie kreditov ({{name}}), ktoré ste nazbierali za svoje nákupy. Na základe množstva aplikovaných kreditov sa Vám z celkovej ceny odráta čiastka uhradená kreditom. Hodnota jedného kreditu je {{value}} {{currency}} (1 kredit = {{value}} {{currency}}).',
+                        'credits_form.description',
                         {
                             name: settings?.credits_name,
                             value: settings?.credits_value,

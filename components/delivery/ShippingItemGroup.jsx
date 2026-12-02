@@ -8,6 +8,7 @@ import kebabCase from "lodash/kebabCase";
 import Image from "@/grandus-utils/wrappers/image/Image";
 import RadioInput from "@/components/_other/form/RadioInput";
 import OptionCard from "@/modules/cart/components/ui/OptionCard";
+import {useTranslation} from "@/app/i18n/client";
 
 
 const ShippingItemGroup = ({
@@ -20,6 +21,7 @@ const ShippingItemGroup = ({
    className = "",
    disabled = false,
 }) => {
+    const { t } = useTranslation();
     const [menuIsOpen, setMenuIsOpen] = useState(false);
     const selectRef = useRef(null);
     // a group is an array of deliveries; the first one carries the shared photo
@@ -80,7 +82,7 @@ const ShippingItemGroup = ({
                     inputProps={{
                         id: "deliveryId",
                         name: "deliveryId",
-                        prompt: "Vyberte možnosť",
+                        prompt: t('cart_form.delivery.choose_option'),
                         value: selectedDelivery?.id,
                         disabled: disabled,
                         onChange: onChange,
