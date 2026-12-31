@@ -1,5 +1,4 @@
 import useCart from '@/grandus-lib/hooks/useCart';
-import { useOptimistic, useTransition } from 'react';
 import Image from '@/grandus-utils/wrappers/image/Image';
 import Price from '@/components/price/Price';
 import DeliveryProvider from '@/modules/cart/components/delivery/provider/DeliveryProvider';
@@ -14,18 +13,9 @@ const ShippingItem = ({
   children,
 }) => {
   const { cart } = useCart();
-  const [isPending, startTransition] = useTransition();
-  const [optimisticIsSelected, setOptimisticIsSelected] = useOptimistic(
-    selected,
-    (_, newState) => newState,
-  );
 
-  const onChange = e => {
-    startTransition(async () => {
-      setOptimisticIsSelected(true);
-      handleChange(delivery);
-    });
-  };
+  // not in a transition: the order button must know about the change at once
+  const onChange = () => handleChange(delivery);
 
   return (
     <div className={'mt-4'}>
@@ -41,7 +31,7 @@ const ShippingItem = ({
               name: `delivery-${delivery.id}`,
               className: 'me-2',
               onChange: onChange,
-              checked: optimisticIsSelected,
+              checked: selected,
             }}
           />
           {delivery?.photo ? (
@@ -78,7 +68,7 @@ const ShippingItem = ({
       </div>
       <DeliveryProvider
         delivery={delivery}
-        selected={optimisticIsSelected}
+        selected={selected}
         country={find(countries, { id: cart?.countryId })}
       />
       {children}
