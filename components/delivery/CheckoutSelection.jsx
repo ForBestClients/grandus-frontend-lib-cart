@@ -57,11 +57,12 @@ export const getSelectionState = (selection, cart) => {
   };
   const { delivery, payment, specificPayment } = selection ?? saved;
   // A payment with options (e.g. a choice of the bank) needs one of them. The
-  // offer decides: the saved payment can carry options the form does not show.
-  const offeredPayment = find(delivery?.payments, item =>
-    isSame(item?.id, payment?.id),
-  );
-  const hasOptions = !isEmpty((offeredPayment ?? payment)?.options);
+  // offer decides: the saved payment can carry options the form does not show,
+  // also when it has left the offer since (e.g. by its price limit).
+  const options = isEmpty(delivery?.payments)
+    ? payment?.options
+    : find(delivery.payments, item => isSame(item?.id, payment?.id))?.options;
+  const hasOptions = !isEmpty(options);
 
   if (isEmpty(delivery)) {
     return SELECTION_STATE.NO_DELIVERY;
