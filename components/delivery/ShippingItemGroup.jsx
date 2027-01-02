@@ -1,4 +1,4 @@
-import {useRef, useState} from "react";
+import {useId, useRef, useState} from "react";
 import find from "lodash/find";
 import SelectInput from "@/components/_other/form/SelectInput";
 import map from "lodash/map";
@@ -16,6 +16,7 @@ const ShippingItemGroup = ({
    className = "",
    disabled = false,
 }) => {
+    const id = useId();
     const [menuIsOpen, setMenuIsOpen] = useState(false);
     const selectRef = useRef(null);
 
@@ -33,11 +34,11 @@ const ShippingItemGroup = ({
     return (
         <div className={'mt-4'}>
             <div>
-                <label htmlFor={`delivery-${group.id}`} className={'flex items-start justify-start gap-4'}>
+                <label htmlFor={id} className={'flex items-start justify-start gap-4'}>
                     <input
                         type={'radio'}
-                        id={`delivery-${group.id}`}
-                        name={`delivery-${group.id}`}
+                        id={id}
+                        name={id}
                         className={'me-2 mt-1.5'}
                         onChange={onGroupChange}
                         checked={selectedGroup}
@@ -72,7 +73,7 @@ const ShippingItemGroup = ({
                         id: "deliveryId",
                         name: "deliveryId",
                         prompt: "Vyberte možnosť",
-                        value: selectedDelivery?.id,
+                        value: selectedDelivery?.id ?? '',
                         disabled: disabled,
                         onChange: onChange,
                         onFocus: () => {

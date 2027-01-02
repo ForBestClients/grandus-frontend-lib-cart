@@ -5,12 +5,18 @@ import { CART_STEPS } from '@/constants/AppConstants';
 import isEmpty from 'lodash/isEmpty';
 import get from 'lodash/get';
 import forEach from 'lodash/forEach';
-import { useState } from 'react';
+import omit from 'lodash/omit';
+import { useEffect, useState } from 'react';
 import CheckboxInput from '@/components/_other/form/CheckboxInput';
 import Link from 'next/link';
 import useWebInstance from '@/grandus-lib/hooks/useWebInstance';
 import { useTranslation } from '@/app/i18n/client';
 import { getValidationScheme } from '@/grandus-lib/components/v2/delivery/provider';
+import {
+  SELECTION_STATE,
+  getSelectionState,
+  useCheckoutSelection,
+} from '@/modules/cart/components/delivery/CheckoutSelection';
 import * as yup from 'yup';
 import find from 'lodash/find';
 import map from 'lodash/map';
@@ -52,6 +58,8 @@ export const BackButtonContent = ({ step }) => {
 const OrderButton = ({ setIsProcessing, contact }) => {
   const { cart, createOrder, removeContact, cartDestroy, isLoading } = useCart();
   const { t } = useTranslation();
+  const selection = useCheckoutSelection()?.selection;
+  const selectionState = getSelectionState(selection, cart);
 
   const [termsAndConditionsAccepted, setTermsAndConditionsAccepted] = useState(false);
   const [privacyPolicyAccepted, setPrivacyPolicyAccepted] = useState(false);
@@ -62,8 +70,17 @@ const OrderButton = ({ setIsProcessing, contact }) => {
   const settings = get(webInstance, 'globalSettings');
   const requirePrivacyPolicyAgreement = toNumber(get(settings, 'require_consent_for_processing_personal_data'));
 
-  const providerSchema = getValidationScheme(find(cart?.deliveryOptions, { id: cart?.delivery?.id })?.serviceProviderType);
+  const selectedDelivery = selection?.delivery ?? cart?.delivery;
+  const providerSchema = getValidationScheme(find(cart?.deliveryOptions, { id: selectedDelivery?.id })?.serviceProviderType);
   const schemaFields = {
+    selection: yup
+      .string()
+      .oneOf(
+        [SELECTION_STATE.READY],
+        selectionState === SELECTION_STATE.NO_DELIVERY
+          ? t('cart_summary.order_hint.delivery')
+          : t('cart_summary.order_hint.payment'),
+      ),
     termsAndConditions: yup
       .bool()
       .required()
@@ -80,6 +97,15 @@ const OrderButton = ({ setIsProcessing, contact }) => {
 
   const schema = yup.object().shape(schemaFields);
 
+  // a message goes away together with its reason
+  useEffect(() => {
+    setErrors(current => omit(current, ['selection']));
+  }, [selectionState]);
+
+  useEffect(() => {
+    setErrors(current => omit(current, ['specificDeliveryType']));
+  }, [selectedDelivery?.id, cart?.specificDeliveryType]);
+
   const handleSubmit = async e => {
     e.preventDefault();
 
@@ -92,7 +118,7 @@ const OrderButton = ({ setIsProcessing, contact }) => {
       specificDeliveryType: cart?.specificDeliveryType ?? null,
     };
 
-    schema.validate(values, { abortEarly: false })
+    schema.validate({ ...values, selection: selectionState }, { abortEarly: false })
       .then(async _ => {
         setIsProcessing(true);
         await TagManager.push(EnhancedEcommerce.deliveryInfo(cart));
@@ -236,7 +262,7 @@ const OrderButton = ({ setIsProcessing, contact }) => {
       <div className={'mt-4 text-center'}>
         <Button
           fullWidth
-          loading={isLoading}
+          loading={isLoading || selectionState === SELECTION_STATE.UNSAVED}
           onClick={handleSubmit}
         >
           <ButtonContent step={2} />

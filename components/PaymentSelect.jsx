@@ -3,7 +3,6 @@
 import useCart from 'grandus-lib/hooks/useCart';
 import isEmpty from 'lodash/isEmpty';
 import map from 'lodash/map';
-import { useOptimistic, useTransition } from 'react';
 import Price from 'components/price/Price';
 import Image from '@/grandus-utils/wrappers/image/Image';
 import ShippingAndPaymentSkeleton from '@/modules/cart/components/skeletons/ShippingAndPaymentSkeleton';
@@ -11,18 +10,8 @@ import { useTranslation } from '@/app/i18n/client';
 import RadioInput from '@/components/_other/form/RadioInput';
 
 const PaymentItem = ({ payment, handleChange, selected = false }) => {
-  const [isPending, startTransition] = useTransition();
-  const [optimisticIsSelected, setOptimisticIsSelected] = useOptimistic(
-    selected,
-    (_, newState) => newState,
-  );
-
-  const onChange = e => {
-    startTransition(async () => {
-      setOptimisticIsSelected(true);
-      handleChange(payment);
-    });
-  };
+  // not in a transition: the order button must know about the change at once
+  const onChange = () => handleChange(payment);
 
   return (
     <div className={'mt-4'}>
@@ -37,7 +26,7 @@ const PaymentItem = ({ payment, handleChange, selected = false }) => {
             name: `payment`,
             className: 'me-2',
             onChange: onChange,
-            checked: optimisticIsSelected,
+            checked: selected,
           }}
         />
         {payment?.photo ? (
@@ -72,9 +61,10 @@ const PaymentItem = ({ payment, handleChange, selected = false }) => {
   );
 };
 
-const PaymentSelect = ({ options, selected, handleChange }) => {
+const PaymentSelect = ({ delivery, selected, handleChange }) => {
   const { cart, isLoading } = useCart();
   const { t } = useTranslation();
+  const options = delivery?.payments;
 
   if (isEmpty(cart) && isLoading) {
     return <ShippingAndPaymentSkeleton />;
@@ -86,17 +76,17 @@ const PaymentSelect = ({ options, selected, handleChange }) => {
       {isEmpty(options) ? (
         <p>
           {t(
-            cart?.delivery === null
+            isEmpty(delivery)
               ? 'payment_select.select_delivery'
               : 'payment_select.empty',
           )}
         </p>
       ) : (
         <>
-          {map(options, (payment, i) => {
+          {map(options, payment => {
             return (
               <PaymentItem
-                key={`payment-item-${i}`}
+                key={`payment-item-${payment.id}`}
                 payment={payment}
                 selected={selected?.id === payment.id}
                 handleChange={handleChange}
